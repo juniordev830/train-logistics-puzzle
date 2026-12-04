@@ -11,6 +11,7 @@ const ADVANCE: Readonly<Record<Direction, Position>> = {
 const CORNERS: readonly (readonly Direction[])[] = [['N', 'E'], ['E', 'S'], ['S', 'W'], ['W', 'N']];
 
 export function ports(tile: Tile): readonly Direction[] {
+  if (tile == null || !Number.isSafeInteger(tile.rotation)) return [];
   const r = ((tile.rotation % 4) + 4) % 4;
   switch (tile.kind) {
     case 'start': return ['E'];
@@ -27,7 +28,8 @@ export function rotate(tile: Tile): Tile {
 }
 
 function inside(p: Position, width: number, height: number): boolean {
-  return p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
+  return p != null && Number.isSafeInteger(p.x) && Number.isSafeInteger(p.y)
+    && p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
 }
 
 function index(p: Position, width: number): number { return p.y * width + p.x; }
@@ -36,9 +38,10 @@ function index(p: Position, width: number): number { return p.y * width + p.x; }
 export function traceRoute(
   tiles: readonly Tile[], width: number, height: number, start: Position, destination: Position
 ): Position[] {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0 ||
       tiles.length !== width * height || !inside(start, width, height) || !inside(destination, width, height) ||
-      tiles[index(start, width)].kind !== 'start' || tiles[index(destination, width)].kind !== 'end') return [];
+      tiles[index(start, width)]?.kind !== 'start' || tiles[index(destination, width)]?.kind !== 'end' ||
+      !ports(tiles[index(start, width)]).includes('E')) return [];
 
   const route: Position[] = [{ ...start }];
   let current: Position = { ...start };

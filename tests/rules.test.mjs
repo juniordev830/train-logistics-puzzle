@@ -37,3 +37,24 @@ test('fixed stations cannot be rotated',()=>{
   const fixed={kind:'start',rotation:0};
   assert.equal(rotate(fixed),fixed);
 });
+
+test('fractional and non-finite coordinates do not address board cells',()=>{
+  assert.deepEqual(traceRoute(puzzle(),WIDTH,HEIGHT,{x:.5,y:2},goal),[]);
+  assert.deepEqual(traceRoute(puzzle(),WIDTH,HEIGHT,start,{x:6,y:2.5}),[]);
+  assert.deepEqual(traceRoute(puzzle(),WIDTH,HEIGHT,start,{x:NaN,y:2}),[]);
+});
+test('missing endpoints and holes on the route are rejected without throwing',()=>{
+  for (const i of [2*WIDTH,2*WIDTH+1,2*WIDTH+6]) {
+    const cells=puzzle();delete cells[i];
+    assert.deepEqual(traceRoute(cells,WIDTH,HEIGHT,start,goal),[]);
+  }
+});
+test('fractional and non-finite rotations cannot create connections',()=>{
+  for (const rotation of [1.5,NaN,Infinity]) {
+    const cells=puzzle(); cells[2*WIDTH+1]={kind:'straight',rotation};
+    assert.deepEqual(ports(cells[2*WIDTH+1]),[]);
+    assert.deepEqual(traceRoute(cells,WIDTH,HEIGHT,start,goal),[]);
+    cells[2*WIDTH+1]={kind:'corner',rotation};
+    assert.deepEqual(traceRoute(cells,WIDTH,HEIGHT,start,goal),[]);
+  }
+});
