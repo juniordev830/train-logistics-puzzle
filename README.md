@@ -113,3 +113,5 @@ O GitHub Actions executa a suíte em cada PR. A lista de tarefas do roteiro acim
 Como detectar um ciclo na grade e evitar que a prévia de rota fique presa? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+Ao validar uma rota, coordenadas fracionárias, furos no tabuleiro e rotações inválidas nas peças do trajeto retornam rota vazia, em vez de travar a simulação.
