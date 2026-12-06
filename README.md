@@ -18,11 +18,11 @@
 Requer Node.js 20.19+:
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Abra o endereço exibido pelo Vite.
+Abra o endereço exibido pelo Vite. O `package-lock.json` fixa a árvore de dependências usada também no CI; `npm ci` não atualiza o arquivo. Para atualizar uma dependência, revise o lockfile e repita os testes e o build.
 
 ### Testes
 
