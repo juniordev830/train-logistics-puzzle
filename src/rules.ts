@@ -69,3 +69,8 @@ export function traceRoute(
   }
   return [];
 }
+
+/** Advance an active train without overshooting its final route position. */
+export function advanceTrain(progress: number, deltaMs: number, routeLength: number): number {
+  return Math.min(routeLength - 1, progress + Math.min(deltaMs / 1000, 0.05) * 1.6);
+}

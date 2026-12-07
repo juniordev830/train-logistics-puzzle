@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ports,rotate,traceRoute} from '../dist/rules.js';
+import {advanceTrain,ports,rotate,traceRoute} from '../dist/rules.js';
 
 const WIDTH=7,HEIGHT=5;
 const start={x:0,y:2},goal={x:6,y:2};
@@ -57,4 +57,15 @@ test('fractional and non-finite rotations cannot create connections',()=>{
     cells[2*WIDTH+1]={kind:'corner',rotation};
     assert.deepEqual(traceRoute(cells,WIDTH,HEIGHT,start,goal),[]);
   }
+});
+
+test('train progress stops at the destination and consumes no excess distance',()=>{
+  const arrived = advanceTrain(7.99, 5_000, 9);
+  assert.equal(arrived, 8);
+  assert.equal(advanceTrain(arrived, 16, 9), 8);
+});
+
+test('a long frame still advances at the capped per-frame speed',()=>{
+  assert.ok(Math.abs(advanceTrain(0, 1_000, 9) - 0.08) < 1e-12);
+  assert.equal(advanceTrain(2, 0, 9), 2);
 });
