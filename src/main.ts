@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ports, rotate, traceRoute, type Position, type Tile, type Direction } from './rules.js';
+import { advanceTrain, ports, rotate, traceRoute, type Position, type Tile, type Direction } from './rules.js';
 import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, type History } from './history.js';
 
 const WIDTH = 1040, HEIGHT = 690;
@@ -114,9 +114,8 @@ class RailwayScene extends Phaser.Scene {
 
   update(_time:number,delta:number):void {
     if (this.trainProgress < 0 || this.solved) return;
-    this.trainProgress += Math.min(delta/1000,0.05)*1.6;
+    this.trainProgress = advanceTrain(this.trainProgress, delta, this.route.length);
     if (this.trainProgress >= this.route.length-1) {
-      this.trainProgress = -1;
       this.solved = true;
       this.label.setText('ENTREGA CONCLUÍDA! Pressione R para jogar novamente.');
     }
