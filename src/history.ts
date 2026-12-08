@@ -85,3 +85,8 @@ export function redoSteps<T>(history: History<T>, count: number): History<T> {
     future: history.future.slice(steps)
   };
 }
+
+/** Convert one keyboard press into a history command; a held key is not a new press. */
+export function shortcutSteps({ repeat, shiftKey }: { repeat: boolean; shiftKey: boolean }): 0 | 1 | 5 {
+  return repeat ? 0 : shiftKey ? 5 : 1;
+}

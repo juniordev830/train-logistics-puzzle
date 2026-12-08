@@ -54,7 +54,7 @@ O histórico imutável fica em `src/history.ts`, com testes unitários em `tests
 
 ### Desfazer e refazer em blocos
 
-Além de **Z** e **Y** (uma jogada), use **Shift+Z** para desfazer até **5 jogadas** e **Shift+Y** para refazer até **5 jogadas**. A operação para automaticamente no começo ou fim do histórico, sem modificar snapshots anteriores nem permitir contagens inválidas. Os atalhos ficam desativados durante a animação do trem ou depois da vitória.
+Além de **Z** e **Y** (uma jogada), use **Shift+Z** para desfazer até **5 jogadas** e **Shift+Y** para refazer até **5 jogadas**. A operação para automaticamente no começo ou fim do histórico, sem modificar snapshots anteriores nem permitir contagens inválidas. Os atalhos ficam desativados durante a animação do trem ou depois da vitória. Segurar Z ou Y não percorre o histórico: solte e pressione novamente para aplicar outro comando.
 
 ## Núcleo Python e planejamento
 

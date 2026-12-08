@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createHistory, pushHistory, undoHistory, redoHistory, undoSteps, redoSteps, canUndo, canRedo
+  createHistory, pushHistory, undoHistory, redoHistory, undoSteps, redoSteps, canUndo, canRedo, shortcutSteps
 } from '../dist/history.js';
 
 test('rotations can be undone and redone in exact chronological order', () => {
@@ -104,4 +104,11 @@ test('bulk rewind and replay equal sequential moves across a full timeline', () 
   assert.deepEqual(undoSteps(rewind, 250), repeat(rewind, 250, undoHistory));
   assert.deepEqual(redoSteps(rewind, 750), repeat(rewind, 750, redoHistory));
   assert.deepEqual(redoSteps(rewind, 1000), h);
+});
+
+test('one history command per key press, including Shift', () => {
+  assert.equal(shortcutSteps({ repeat: false, shiftKey: false }), 1);
+  assert.equal(shortcutSteps({ repeat: false, shiftKey: true }), 5);
+  assert.equal(shortcutSteps({ repeat: true, shiftKey: false }), 0);
+  assert.equal(shortcutSteps({ repeat: true, shiftKey: true }), 0);
 });

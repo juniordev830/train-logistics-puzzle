@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { advanceTrain, ports, rotate, traceRoute, type Position, type Tile, type Direction } from './rules.js';
-import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, type History } from './history.js';
+import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, shortcutSteps, type History } from './history.js';
 
 const WIDTH = 1040, HEIGHT = 690;
 const COLS = 7, ROWS = 5, CELL = 88;
@@ -73,8 +73,14 @@ class RailwayScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-ENTER',()=>this.testRailway());
     this.input.keyboard?.on('keydown-R',()=>this.scene.restart());
-    this.input.keyboard?.on('keydown-Z',(event: KeyboardEvent)=>this.undoTurn(event.shiftKey ? 5 : 1));
-    this.input.keyboard?.on('keydown-Y',(event: KeyboardEvent)=>this.redoTurn(event.shiftKey ? 5 : 1));
+    this.input.keyboard?.on('keydown-Z', (event: KeyboardEvent) => {
+      const count = shortcutSteps(event);
+      if (count) this.undoTurn(count);
+    });
+    this.input.keyboard?.on('keydown-Y', (event: KeyboardEvent) => {
+      const count = shortcutSteps(event);
+      if (count) this.redoTurn(count);
+    });
     this.renderScene();
   }
 
