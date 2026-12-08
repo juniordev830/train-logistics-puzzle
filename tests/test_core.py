@@ -27,6 +27,25 @@ class RailTests(unittest.TestCase):
         p.put((1, 0), "NS")
         self.assertEqual(p.run().reason, "incompatible connector")
 
+    def test_remove_and_replace_rail_without_resetting_board(self):
+        p = self.build()
+        self.assertTrue(p.remove((1, 0)))
+        self.assertEqual(p.run().reason, "missing rail")
+        self.assertEqual(set(p.rails), {(0, 0), (2, 0)})
+        self.assertFalse(p.remove((1, 0)))
+        self.assertEqual(set(p.rails), {(0, 0), (2, 0)})
+        p.put((1, 0), "WE")
+        self.assertEqual(p.run().status, "arrived")
+
+    def test_remove_rejects_invalid_coordinates_without_mutation(self):
+        p = self.build()
+        before = dict(p.rails)
+        for cell in ((4, 0), (-1, 0), (0.0, 0), [0, 0]):
+            with self.subTest(cell=cell):
+                with self.assertRaises(ValueError):
+                    p.remove(cell)
+                self.assertEqual(p.rails, before)
+
     def test_reset_clears_all_rails(self):
         p = self.build()
         p.reset()
