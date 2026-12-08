@@ -92,7 +92,7 @@ O MVP é um jogo de puzzle, não um simulador de operação ferroviária real.
 
 Grade ferroviária e simulação passo a passo de trilhos compatíveis, lacunas, curvas e chegada.
 
-O arquivo `core.py` contém a implementação executável em Python 3.11+ e `tests/test_core.py` cobre regras, entradas inválidas e repetibilidade. O núcleo Python roda de forma independente da versão visual.
+O arquivo `core.py` contém a implementação executável em Python 3.11+ e `tests/test_core.py` cobre regras, entradas inválidas e repetibilidade. O núcleo Python roda de forma independente da versão visual. Para corrigir uma peça sem reiniciar, use `puzzle.remove((x, y))` e depois `puzzle.put((x, y), conectores)`.
 
 Para executar a demonstração:
 

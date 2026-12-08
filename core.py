@@ -38,6 +38,12 @@ class Puzzle:
             raise ValueError("rail cell already occupied")
         self.rails[at] = frozenset(connectors)
 
+    def remove(self, at: tuple[int, int]) -> bool:
+        """Remove the rail at a valid cell, if present."""
+        if not self._inside(at):
+            raise ValueError("invalid rail cell")
+        return self.rails.pop(at, None) is not None
+
     def run(self, initial="E"):
         if initial not in DIRECTIONS:
             raise ValueError("invalid direction")
