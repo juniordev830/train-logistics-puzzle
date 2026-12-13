@@ -12,7 +12,7 @@
 - Conecte a estação **verde** (esquerda) à estação **dourada** (direita).
 - Clique em **Testar rota** ou pressione Enter para enviar o trem.
 - Se houver conexões quebradas, ajuste os trilhos e tente de novo.
-- Pressione **R** para recomeçar.
+- Selecione **Reiniciar partida** abaixo do tabuleiro ou pressione **R** para recomeçar. O botão também funciona em telas de toque.
 
 ### Iniciar
 

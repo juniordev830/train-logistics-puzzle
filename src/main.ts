@@ -100,13 +100,21 @@ class RailwayScene extends Phaser.Scene {
     board.addEventListener('focus', showCursor);
     board.addEventListener('blur', hideCursor);
     board.addEventListener('keydown', editWithKeyboard);
+    const restartButton = document.querySelector<HTMLButtonElement>('#restart-game')!;
+    const restart = () => this.scene.restart();
+    restartButton.addEventListener('click', restart);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       board.removeEventListener('focus', showCursor);
       board.removeEventListener('blur', hideCursor);
       board.removeEventListener('keydown', editWithKeyboard);
+      restartButton.removeEventListener('click', restart);
     });
-    this.input.keyboard?.on('keydown-ENTER',()=>this.testRailway());
-    this.input.keyboard?.on('keydown-R',()=>this.scene.restart());
+    this.input.keyboard?.on('keydown-ENTER',(event: KeyboardEvent)=>{
+      if (event.target !== restartButton) this.testRailway();
+    });
+    this.input.keyboard?.on('keydown-R',(event: KeyboardEvent)=>{
+      if (!event.repeat) restart();
+    });
     this.input.keyboard?.on('keydown-Z', (event: KeyboardEvent) => {
       const count = shortcutSteps(event);
       if (count) this.undoTurn(count);
@@ -170,7 +178,7 @@ class RailwayScene extends Phaser.Scene {
     this.trainProgress = advanceTrain(this.trainProgress, delta, this.route.length);
     if (this.trainProgress >= this.route.length-1) {
       this.solved = true;
-      this.label.setText('ENTREGA CONCLUÍDA! Pressione R para jogar novamente.');
+      this.label.setText('ENTREGA CONCLUÍDA! Use Reiniciar partida ou pressione R.');
     }
     this.renderScene();
   }
