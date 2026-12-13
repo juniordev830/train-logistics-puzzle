@@ -2,6 +2,12 @@ import Phaser from 'phaser';
 import { advanceTrain, ports, rotate, traceRoute, type Position, type Tile, type Direction } from './rules.js';
 import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, shortcutSteps, type History } from './history.js';
 
+import { moveCursor } from './board-cursor.js';
+
+const DIRECTION_BY_KEY = new Map<string, Direction>([
+  ['ArrowUp', 'N'], ['ArrowRight', 'E'], ['ArrowDown', 'S'], ['ArrowLeft', 'W'],
+]);
+
 const WIDTH = 1040, HEIGHT = 690;
 const COLS = 7, ROWS = 5, CELL = 88;
 const ORIGIN = { x: 54, y: 142 };
@@ -33,6 +39,8 @@ class RailwayScene extends Phaser.Scene {
   private route: Position[] = [];
   private moves = 0;
   private solved = false;
+  private cursor: Position = { x: 1, y: 2 };
+  private cursorVisible = false;
 
   constructor() { super('RailwayScene'); }
 
@@ -41,6 +49,9 @@ class RailwayScene extends Phaser.Scene {
     this.route = [];
     this.moves = 0;
     this.solved = false;
+    this.cursor = { x: 1, y: 2 };
+    const board = document.getElementById('game')!;
+    this.cursorVisible = document.activeElement === board;
     this.tiles = Array.from({length:COLS*ROWS},()=>({kind:'empty',rotation:0}));
     for (const [x,y,tile] of VALID_TILES) this.tiles[y * COLS + x] = { ...tile };
     this.history = createHistory([...this.tiles]);
@@ -59,17 +70,40 @@ class RailwayScene extends Phaser.Scene {
       const c = Math.floor((p.x-ORIGIN.x)/CELL);
       const r = Math.floor((p.y-ORIGIN.y)/CELL);
       if (c<0 || c>=COLS || r<0 || r>=ROWS) return;
-      const i = r*COLS+c;
-      const next = rotate(this.tiles[i]);
-      if (next !== this.tiles[i]) {
-        const updated = [...this.tiles];
-        updated[i] = next;
-        this.history = pushHistory(this.history, updated);
-        this.tiles = [...this.history.present];
-        this.moves++;
-        this.label.setText('Trilho girado. Teste quando a rota estiver pronta.');
-        this.renderScene();
+      this.cursor = { x: c, y: r };
+      this.rotateTrack(this.cursor);
+      this.renderScene();
+    });
+    const showCursor = () => {
+      this.cursorVisible = true;
+      this.renderScene();
+    };
+    const hideCursor = () => {
+      this.cursorVisible = false;
+      this.renderScene();
+    };
+    const editWithKeyboard = (event: KeyboardEvent) => {
+      const direction = DIRECTION_BY_KEY.get(event.key);
+      const rotateSelected = event.key === ' ';
+      if ((!direction && !rotateSelected) || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      if (this.solved || this.trainProgress >= 0) return;
+      if (direction) {
+        this.cursor = moveCursor(this.cursor, direction, COLS, ROWS);
+      } else if (!event.repeat) {
+        if (!this.rotateTrack(this.cursor)) {
+          this.label.setText('Esta casa não pode girar. Use as setas para escolher um trilho.');
+        }
       }
+      this.renderScene();
+    };
+    board.addEventListener('focus', showCursor);
+    board.addEventListener('blur', hideCursor);
+    board.addEventListener('keydown', editWithKeyboard);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      board.removeEventListener('focus', showCursor);
+      board.removeEventListener('blur', hideCursor);
+      board.removeEventListener('keydown', editWithKeyboard);
     });
     this.input.keyboard?.on('keydown-ENTER',()=>this.testRailway());
     this.input.keyboard?.on('keydown-R',()=>this.scene.restart());
@@ -82,6 +116,19 @@ class RailwayScene extends Phaser.Scene {
       if (count) this.redoTurn(count);
     });
     this.renderScene();
+  }
+
+  private rotateTrack(position: Position): boolean {
+    const i = position.y * COLS + position.x;
+    const next = rotate(this.tiles[i]);
+    if (next === this.tiles[i]) return false;
+    const updated = [...this.tiles];
+    updated[i] = next;
+    this.history = pushHistory(this.history, updated);
+    this.tiles = [...this.history.present];
+    this.moves++;
+    this.label.setText('Trilho girado. Teste quando a rota estiver pronta.');
+    return true;
   }
 
   private undoTurn(count = 1): void {
@@ -164,6 +211,11 @@ class RailwayScene extends Phaser.Scene {
         g.lineStyle(2,0x0c2837);
         g.strokeCircle(cx,cy,23);
       }
+    }
+    if (this.cursorVisible && !this.solved && this.trainProgress < 0) {
+      const { x, y } = this.center(this.cursor);
+      g.lineStyle(4, 0xffffff);
+      g.strokeRoundedRect(x - CELL / 2 + 5, y - CELL / 2 + 5, CELL - 10, CELL - 10, 8);
     }
     if(this.trainProgress>=0 && this.route.length>=2){
       const segment=Math.min(this.route.length-2,Math.floor(this.trainProgress));

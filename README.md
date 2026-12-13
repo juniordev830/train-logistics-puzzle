@@ -8,6 +8,7 @@
 
 ### Como jogar
 - Clique/toque nos segmentos de trilho para girar retas e curvas.
+- Pelo teclado, use **Tab** para focar o tabuleiro, **setas** para mudar a casa destacada e **Espaço** para girar o trilho selecionado. Estações e casas vazias não giram.
 - Conecte a estação **verde** (esquerda) à estação **dourada** (direita).
 - Clique em **Testar rota** ou pressione Enter para enviar o trem.
 - Se houver conexões quebradas, ajuste os trilhos e tente de novo.
