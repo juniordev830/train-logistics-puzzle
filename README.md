@@ -2,6 +2,10 @@
 
 **Navegação** · [Núcleo Python e planejamento](#núcleo-python-e-planejamento) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
+O repositório reúne duas demonstrações independentes: o jogo visual em
+Phaser e um núcleo Python executável no terminal. Nenhuma exige a outra
+para rodar e ambas tratam somente de cenários fictícios.
+
 ## Jogo de navegador em Phaser
 
 **Status:** MVP 2D de puzzle ferroviário em navegador com Phaser 3 e TypeScript.
@@ -59,35 +63,17 @@ Além de **Z** e **Y** (uma jogada), use **Shift+Z** para desfazer até **5 joga
 
 ## Núcleo Python e planejamento
 
-### Primeiro puzzle
+### O que já funciona
 
-Mapa de grade com uma estação de origem, um destino e peças de trilho colocadas pelo jogador. Um trem deve seguir a rota válida sem entrar em trecho sem saída.
+- No jogo Phaser, gire as peças no tabuleiro e teste a rota entre as estações.
+- No núcleo Python, monte a grade com `put` e simule a rota passo a passo.
+  O resultado contém o estado, o motivo da parada e as coordenadas visitadas.
 
-### Regras a implementar
+### O que ainda falta
 
-- Cada peça expõe conexões de entrada e saída definidas.
-- A continuidade da rota depende de bordas conectadas entre células adjacentes.
-- A origem e o destino devem ser identificáveis e únicos no nível.
-- O jogador não pode sobrepor peças incompatíveis.
-- O simulador interrompe a execução ao atingir destino, colisão ou trilho ausente.
-
-### Critérios de aceitação
-
-1. Mapa simples com linha contínua permite chegada ao destino.
-2. Se faltar uma peça no meio, o trem para e mostra motivo.
-3. Curva incompatível não é considerada conexão válida.
-4. Dois níveis com a mesma entrada produzem o mesmo resultado.
-5. Reiniciar o puzzle repõe peças e posição inicial.
-
-### Plano de código
-
-- [ ] Modelo independente de grade, células e conectores.
-- [ ] Testes de validação de caminhos e estados finais.
-- [ ] Simulação passo a passo sem renderização.
-- [ ] Interface 2D com edição visual dos trilhos.
-- [ ] Persistência de níveis e instruções de execução.
-
-O MVP é um jogo de puzzle, não um simulador de operação ferroviária real.
+Não há formato para salvar e carregar níveis criados pelo jogador nem editor
+visual integrado ao núcleo Python. A interface Phaser é um jogo independente,
+não uma interface para editar os mapas de `core.py`.
 
 ### Testes do núcleo Python
 
@@ -101,13 +87,16 @@ Para executar a demonstração:
 python core.py
 ```
 
+A demonstração deve terminar com `status='arrived'` após visitar, em ordem,
+`(0, 0)`, `(1, 0)` e `(2, 0)`. Não é necessário instalar dependências Python.
+
 Para verificar o comportamento:
 
 ```bash
 python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-O GitHub Actions executa a suíte em cada PR. A lista de tarefas do roteiro acima descreve o objetivo completo do jogo e não deve ser interpretada como pronto para publicação.
+O GitHub Actions valida separadamente os testes Python, os testes do jogo e o build web em cada PR.
 
 ## Código e roteiro de estudo
 
