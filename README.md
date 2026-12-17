@@ -61,6 +61,41 @@ O histórico imutável fica em `src/history.ts`, com testes unitários em `tests
 
 Além de **Z** e **Y** (uma jogada), use **Shift+Z** para desfazer até **5 jogadas** e **Shift+Y** para refazer até **5 jogadas**. A operação para automaticamente no começo ou fim do histórico, sem modificar snapshots anteriores nem permitir contagens inválidas. Os atalhos ficam desativados durante a animação do trem ou depois da vitória. Segurar Z ou Y não percorre o histórico: solte e pressione novamente para aplicar outro comando.
 
+## Mapa de arquitetura
+
+```mermaid
+flowchart TD
+    subgraph WEB["Jogo no navegador · Phaser"]
+        input(["Toque, clique ou teclado"])
+        scene("Tabuleiro, trem e painel<br/>src/main.ts")
+        input -->|"gira peças, testa ou reinicia"| scene
+    end
+    subgraph RULES["Regras do jogo web · TypeScript"]
+        route("Conexões e trajeto<br/>src/rules.ts")
+        history("Histórico de rotações<br/>src/history.ts")
+        cursor("Cursor da grade<br/>src/board-cursor.ts")
+    end
+    subgraph PY["Simulação independente · Python"]
+        engine("Grade e percurso<br/>core.py")
+        tests("Testes de rotas<br/>tests/test_core.py")
+        tests -->|"verificam o núcleo"| engine
+    end
+    scene -->|"valida a rota e avança o trem"| route
+    scene -->|"desfaz e refaz rotações"| history
+    scene -->|"move a casa destacada"| cursor
+    class input,scene ui
+    class route,history,cursor model
+    class engine,tests sim
+
+    classDef ui fill:#DDEBFA,stroke:#45648B,color:#14283C
+    classDef model fill:#DCF0E4,stroke:#426C54,color:#173529
+    classDef sim fill:#F3E9D7,stroke:#796342,color:#382913
+```
+
+Código: [Cena Phaser](src/main.ts) · [regras da rota](src/rules.ts) · [histórico](src/history.ts) · [cursor](src/board-cursor.ts) · [núcleo Python](core.py).
+
+A cena Phaser não chama o simulador Python; a grade e as regras de cada demonstração rodam de forma independente.
+
 ## Núcleo Python e planejamento
 
 ### O que já funciona
