@@ -38,6 +38,8 @@ npm run build
 
 As regras puras em `src/rules.ts` validam conexões, detecção de ciclos, fronteiras e rota completa. `src/main.ts` contém o painel e as interações do jogo.
 
+O Vite usa a distribuição Arcade da mesma versão de Phaser fixada no lockfile. A cena não usa Matter; se o jogo passar a precisar desse sistema de física, revise a seleção em `vite.config.ts` e repita os testes no navegador.
+
 ### Escopo e limites
 
 O protótipo possui um nível, trajetórias determinísticas, desenho geométrico e trem animado. Não há sistema de pontuação online, locomotivas 3D, logística real nem salvamento de progresso. O jogo é inteiramente demonstrativo.
