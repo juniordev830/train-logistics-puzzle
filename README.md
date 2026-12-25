@@ -2,13 +2,13 @@
 
 **Navegação** · [Núcleo Python e planejamento](#núcleo-python-e-planejamento) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-O repositório reúne duas demonstrações independentes: o jogo visual em
+O repositório reúne duas implementações independentes: o jogo visual em
 Phaser e um núcleo Python executável no terminal. Nenhuma exige a outra
 para rodar e ambas tratam somente de cenários fictícios.
 
 ## Jogo de navegador em Phaser
 
-**Status:** MVP 2D de puzzle ferroviário em navegador com Phaser 3 e TypeScript.
+**Status:** jogo 2D local com três níveis fixos em Phaser 3 e TypeScript; versão 0.1.0 em validação comercial.
 
 ### Como jogar
 - Clique/toque nos segmentos de trilho para girar retas e curvas.
@@ -42,11 +42,11 @@ O Vite usa a distribuição Arcade da mesma versão de Phaser fixada no lockfile
 
 ### Escopo e limites
 
-O protótipo possui um nível, trajetórias determinísticas, desenho geométrico e trem animado. Não há sistema de pontuação online, locomotivas 3D, logística real nem salvamento de progresso. O jogo é inteiramente demonstrativo.
+O jogo possui três níveis fixos (Desvio norte, Desvio sul e Duplo desvio), trajetórias determinísticas, desenho geométrico e trem animado. Após a entrega, use **Próximo nível**. A contagem de conclusões fica na sessão. Não há sistema de pontuação online, locomotivas 3D ou logística real.
 
 ### Evolução
 
-Níveis gerados, obstáculos, planejamento de tempo, novas locomotivas e suporte avançado a acessibilidade.
+A evolução ainda inclui níveis gerados, obstáculos, planejamento de tempo, novas locomotivas e suporte avançado a acessibilidade. Não há validação de dispositivos físicos, publicação ou garantia comercial.
 
 
 ### Desfazer e refazer edições (novo)
@@ -78,6 +78,8 @@ flowchart TD
           route("Conexões e trajeto<br/>src/rules.ts")
           history("Histórico de rotações<br/>src/history.ts")
           cursor("Cursor da grade<br/>src/board-cursor.ts")
+          levels("Três níveis fixos<br/>src/levels.ts")
+          progress("Cópia JSON validada<br/>src/progress.ts")
       end
       subgraph PY["Simulação independente · Python"]
           engine("Grade e percurso<br/>core.py")
@@ -87,9 +89,11 @@ flowchart TD
       scene -->|"valida a rota e avança o trem"| route
       scene -->|"desfaz e refaz rotações"| history
       scene -->|"move a casa destacada"| cursor
+      scene -->|"seleciona nível"| levels
+      scene -->|"exporta e restaura"| progress
   end
     class input,scene ui
-    class route,history,cursor model
+    class route,history,cursor,levels,progress model
     class engine,tests sim
 
     classDef ui fill:#DDEBFA,stroke:#45648B,color:#14283C
@@ -115,7 +119,7 @@ A cena Phaser não chama o simulador Python; a grade e as regras de cada demonst
 
 ### O que ainda falta
 
-Não há formato para salvar e carregar níveis criados pelo jogador nem editor
+Não há formato para salvar e carregar níveis criados pelo jogador no núcleo Python nem editor
 visual integrado ao núcleo Python. A interface Phaser é um jogo independente,
 não uma interface para editar os mapas de `core.py`.
 
@@ -149,3 +153,54 @@ Como detectar um ciclo na grade e evitar que a prévia de rota fique presa? O [g
 Mantido por [João Junior](https://github.com/juniordev830).
 
 Ao validar uma rota, coordenadas fracionárias, furos no tabuleiro e rotações inválidas nas peças do trajeto retornam rota vazia, em vez de travar a simulação.
+
+## Partida local e recuperação
+
+Os botões HTML **Testar rota**, **Desfazer**, **Refazer**, **Reiniciar partida**
+e **Próximo nível** funcionam por toque e teclado; mensagens são anunciadas
+na região de status. Os atalhos só atuam com o tabuleiro focado.
+A grade ainda é visual (Canvas), não uma experiência integralmente acessível
+para leitores de tela. Não há certificado de acessibilidade.
+
+**Exportar partida** gera JSON local com nível, rotações, movimentos e níveis
+concluídos. Após recarregar, use **Restaurar partida**, escolha a cópia e
+confirme. A importação rejeita formato inválido, campos extras, posições de
+estações alteradas e arquivos acima de 16 KiB; uma falha preserva a partida.
+O histórico desfazer/refazer e a animação não são restaurados: teste novamente
+a rota. O arquivo é fornecido pelo jogador, não é placar autenticado.
+Nenhum dado é enviado a servidores; não há armazenamento automático.
+
+## Distribuição e verificação
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run build
+npm audit --audit-level=high
+npx playwright-core install chromium
+npm run test:browser
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 tests/package_test.py
+python3 scripts/package.py ../train.zip
+```
+
+Execute o build local com `npx vite preview --host 127.0.0.1`.
+O ZIP de fonte tem manifesto explícito, rejeita links simbólicos e não
+sobrescreve saídas. Reproduza extraindo em diretório novo e repetindo comandos.
+Exporte uma partida antes de trocar de versão; para reversão, reconstrua o
+commit aprovado anterior. Versões anteriores não importam este formato.
+
+Código e ilustrações geométricas locais: MIT do projeto; sem áudio, imagens
+ou fontes de terceiros vendidas separadamente. O build incorpora Phaser
+3.90.0 (MIT), EventEmitter3 5.0.4 (MIT) e avisos de Earcut (ISC) e Simplify.js
+(BSD) extraídos da própria distribuição Arcade. `dist/licenses/` contém
+esses avisos e o texto MIT do projeto. Ferramentas de desenvolvimento não são
+redistribuídas como binário. A CI valida testes, navegador real, auditoria,
+ZIP duplicado e instalação isolada; não publica o jogo.
+
+Medição local (Node 24.24.0, Chromium headless, Linux): mediana de cinco
+recargas até status do nível visível de 174,34 ms; instalação extraída,
+141,30 ms. O bundle JS mediu 1.376,99 kB (310,46 kB gzip); Vite emite aviso
+de tamanho de chunk. Não é medição de celular físico nem garantia de
+latência. Os testes verificam os três níveis e larguras 320/390/768/1440 px
+sem transbordamento horizontal.

@@ -8,6 +8,8 @@
   "include": [
     "src/rules.ts",
     "src/history.ts",
-    "src/board-cursor.ts"
+    "src/board-cursor.ts",
+    "src/levels.ts",
+    "src/progress.ts"
   ]
 }

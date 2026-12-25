@@ -1,0 +1,72 @@
+import {chromium} from 'playwright-core';
+import {spawn} from 'node:child_process';
+import net from 'node:net';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {LEVELS,createBoard} from '../dist/levels.js';
+import {rotate,ports} from '../dist/rules.js';
+const netserver=net.createServer();
+await new Promise(r=>netserver.listen(0,'127.0.0.1',r));
+const port=netserver.address().port;
+await new Promise(r=>netserver.close(r));
+const origin='http://127.0.0.1:'+port;
+const web=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'inherit'});
+let browser;
+try {
+  for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break;}catch{} if(i===99)throw Error('preview failed'); await new Promise(r=>setTimeout(r,100));}
+  browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+  const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+  await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const page=await ctx.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin);
+  const start=performance.now();
+  await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor({timeout:10000});
+  const test=page.getByRole('button',{name:'Testar rota'});
+  await test.click();
+  await page.getByRole('status').filter({hasText:'Rota interrompida'}).waitFor();
+  const canvas=page.locator('canvas');
+  const dir=([x,y],[a,b])=>a>x?'E':a<x?'W':b>y?'S':'N';
+  for(const [index,level] of LEVELS.entries()){
+    await page.locator('#level-status').filter({hasText:'Nível '+(index+1)+'/3'}).waitFor();
+    // Native buttons expose actions that formerly required canvas or keyboard.
+    const box=await canvas.boundingBox();
+    const click=async ([x,y])=>canvas.click({position:{x:(54+x*88+44)*box.width/1040,y:(142+y*88+44)*box.height/690}});
+    await click(level.path[1]);
+    await page.getByRole('button',{name:'Desfazer'}).click();
+    await page.getByRole('button',{name:'Refazer'}).click();
+    await page.getByRole('button',{name:'Reiniciar partida'}).click();
+    await page.locator('#level-status').filter({hasText:'Movimentos: 0'}).waitFor();
+    const board=createBoard(index);
+    for(let i=1;i<level.path.length-1;i++){
+      const p=level.path[i], n=p[1]*7+p[0];
+      const required=[dir(p,level.path[i-1]),dir(p,level.path[i+1])];
+      for(let turn=0;turn<4&&!required.every(d=>ports(board[n]).includes(d));turn++){await click(p);board[n]=rotate(board[n]);}
+    }
+    await test.click();
+    await page.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
+    await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: '+(index+1)+'/3'}).waitFor();
+    assert(await test.isDisabled());
+    if(index<2)await page.getByRole('button',{name:'Próximo nível'}).click();
+  }
+  for(const width of [320,390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
+  }
+  await page.reload();
+  await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: 0/3'}).waitFor();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Exportar partida'}).click()]);
+  const saved=JSON.parse(await readFile(await download.path(),'utf8'));assert.equal(saved.level,0);
+  const input=page.getByLabel('Restaurar partida');
+  await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"level":999}')});
+  await page.getByRole('status').filter({hasText:'Cópia inválida'}).waitFor();
+  const restore={...saved,level:1,rotations:createBoard(1).map(t=>t.rotation),finished:[0],moves:7};
+  page.on('dialog',d=>d.accept());
+  await input.setInputFiles({name:'save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
+  await page.locator('#level-status').filter({hasText:'Nível 2/3'}).filter({hasText:'Movimentos: 7'}).waitFor();
+  await page.reload();
+  const times=[];
+  for(let i=0;i<5;i++){const t=performance.now();await page.reload();await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor();times.push(performance.now()-t);}
+  assert.deepEqual(errors,[]);
+  console.log('Chromium E2E three solved levels, native controls, reload, four viewports; median 5 reloads',times.sort((a,b)=>a-b)[2].toFixed(2),'ms');
+}finally{await browser?.close();web.kill();}
