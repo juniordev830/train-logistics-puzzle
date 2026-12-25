@@ -16,3 +16,21 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - run: npm audit --audit-level=high
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run test:browser
+      - run: python3 tests/package_test.py
+      - name: Pacote reproduzível e instalação independente
+        run: |
+          python3 scripts/package.py "$RUNNER_TEMP/train-a.zip"
+          python3 scripts/package.py "$RUNNER_TEMP/train-b.zip"
+          cmp "$RUNNER_TEMP/train-a.zip" "$RUNNER_TEMP/train-b.zip"
+          unzip -q "$RUNNER_TEMP/train-a.zip" -d "$RUNNER_TEMP/train-clean"
+          cd "$RUNNER_TEMP/train-clean"
+          npm ci --ignore-scripts
+          npm test
+          npm run build
+          npm run test:browser
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 tests/package_test.py
+          diff -r "$GITHUB_WORKSPACE/dist" dist

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { advanceTrain, ports, rotate, traceRoute, type Position, type Tile, type Direction } from './rules.js';
 import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, shortcutSteps, type History } from './history.js';
 
+import { COLS, ROWS, LEVELS, createBoard } from './levels.js';
+import { parseSave, restoreBoard, type Save } from './progress.js';
 import { moveCursor } from './board-cursor.js';
 
 const DIRECTION_BY_KEY = new Map<string, Direction>([
@@ -9,21 +11,10 @@ const DIRECTION_BY_KEY = new Map<string, Direction>([
 ]);
 
 const WIDTH = 1040, HEIGHT = 690;
-const COLS = 7, ROWS = 5, CELL = 88;
+const CELL = 88;
 const ORIGIN = { x: 54, y: 142 };
 const START: Position = { x: 0, y: 2 };
 const GOAL: Position = { x: 6, y: 2 };
-const VALID_TILES: Array<[number,number,Tile]> = [
-  [0,2,{kind:'start',rotation:0}],
-  [1,2,{kind:'straight',rotation:0}],
-  [2,2,{kind:'corner',rotation:2}],
-  [2,1,{kind:'corner',rotation:0}],
-  [3,1,{kind:'straight',rotation:0}],
-  [4,1,{kind:'corner',rotation:0}],
-  [4,2,{kind:'corner',rotation:1}],
-  [5,2,{kind:'straight',rotation:0}],
-  [6,2,{kind:'end',rotation:0}]
-];
 const arrows: Readonly<Record<Direction,Position>> = {
   N:{x:0,y:-1},E:{x:1,y:0},S:{x:0,y:1},W:{x:-1,y:0}
 };
@@ -41,6 +32,9 @@ class RailwayScene extends Phaser.Scene {
   private solved = false;
   private cursor: Position = { x: 1, y: 2 };
   private cursorVisible = false;
+  private level = 0;
+  private finished = new Set<number>();
+  private pendingRestore?: Save;
 
   constructor() { super('RailwayScene'); }
 
@@ -52,12 +46,14 @@ class RailwayScene extends Phaser.Scene {
     this.cursor = { x: 1, y: 2 };
     const board = document.getElementById('game')!;
     this.cursorVisible = document.activeElement === board;
-    this.tiles = Array.from({length:COLS*ROWS},()=>({kind:'empty',rotation:0}));
-    for (const [x,y,tile] of VALID_TILES) this.tiles[y * COLS + x] = { ...tile };
+    const restored = this.pendingRestore;
+    this.pendingRestore = undefined;
+    if (restored) { this.level=restored.level; this.finished=new Set(restored.finished); this.moves=restored.moves; }
+    this.tiles = restored ? restoreBoard(restored) : createBoard(this.level);
     this.history = createHistory([...this.tiles]);
     this.trackGraphics = this.add.graphics();
     this.add.text(754,468,'TESTAR ROTA',{fontFamily:'sans-serif',fontSize:'23px',fontStyle:'bold',color:'#1d2632'});
-    this.add.text(57,42,'TRAIN LOGISTICS / MVP',{fontFamily:'sans-serif',fontSize:'29px',fontStyle:'bold',color:'#f8edda'});
+    this.add.text(57,42,'TRAIN LOGISTICS',{fontFamily:'sans-serif',fontSize:'29px',fontStyle:'bold',color:'#f8edda'});
     this.add.text(58,77,'Conecte os trilhos e envie o trem até o destino.',{fontFamily:'sans-serif',fontSize:'15px',color:'#b9d5c6'});
     this.details = this.add.text(752, 230, '', {fontFamily:'monospace',fontSize:'19px',color:'#eaf5d7',lineSpacing:11});
     this.label = this.add.text(746, 555, 'Clique nos trilhos para girar.', {
@@ -85,6 +81,7 @@ class RailwayScene extends Phaser.Scene {
     const editWithKeyboard = (event: KeyboardEvent) => {
       const direction = DIRECTION_BY_KEY.get(event.key);
       const rotateSelected = event.key === ' ';
+      if (event.key === 'Enter' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.testRailway(); return; }
       if ((!direction && !rotateSelected) || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       if (this.solved || this.trainProgress >= 0) return;
@@ -92,7 +89,7 @@ class RailwayScene extends Phaser.Scene {
         this.cursor = moveCursor(this.cursor, direction, COLS, ROWS);
       } else if (!event.repeat) {
         if (!this.rotateTrack(this.cursor)) {
-          this.label.setText('Esta casa não pode girar. Use as setas para escolher um trilho.');
+          this.setStatus('Esta casa não pode girar. Use as setas para escolher um trilho.');
         }
       }
       this.renderScene();
@@ -101,29 +98,70 @@ class RailwayScene extends Phaser.Scene {
     board.addEventListener('blur', hideCursor);
     board.addEventListener('keydown', editWithKeyboard);
     const restartButton = document.querySelector<HTMLButtonElement>('#restart-game')!;
+    const testButton = document.querySelector<HTMLButtonElement>('#test-route')!;
+    const undoButton = document.querySelector<HTMLButtonElement>('#undo-game')!;
+    const redoButton = document.querySelector<HTMLButtonElement>('#redo-game')!;
+    const nextButton = document.querySelector<HTMLButtonElement>('#next-level')!;
+    const saveButton = document.querySelector<HTMLButtonElement>('#save-game')!;
+    const loadInput = document.querySelector<HTMLInputElement>('#load-game')!;
+    let active=true, attempt=0;
+    const save=()=>{
+      const record:Save={version:1,level:this.level,rotations:this.tiles.map(t=>t.rotation),moves:this.moves,finished:[...this.finished]};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}));
+      const link=document.createElement('a');link.href=url;link.download='train-progress.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    const load=async()=>{
+      const id=++attempt,file=loadInput.files?.[0];loadInput.value='';
+      if(!file)return;
+      try{
+        if(file.size>16_384)throw Error();
+        const record=parseSave(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+        if(!active||id!==attempt)return;
+        if(!window.confirm('Substituir a partida e o progresso desta sessão? Exporte primeiro a partida atual.'))return;
+        this.pendingRestore=record;
+        restart();
+      }catch{if(active&&id===attempt)this.setStatus('Cópia inválida. Partida preservada.');}
+    };
     const restart = () => this.scene.restart();
-    restartButton.addEventListener('click', restart);
+    const test = () => this.testRailway();
+    const undo = () => this.undoTurn();
+    const redo = () => this.redoTurn();
+    const next = () => {
+      if (!this.solved) return;
+      this.level = (this.level + 1) % LEVELS.length;
+      restart();
+    };
+    const shortcuts = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      switch (event.key.toLowerCase()) {
+        case 'r': restart(); break;
+        case 'z': this.undoTurn(shortcutSteps(event)); break;
+        case 'y': this.redoTurn(shortcutSteps(event)); break;
+        default: return;
+      }
+      event.preventDefault();
+    };
+    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,restart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save]];
+    for (const [button, listener] of controls) button.addEventListener('click',listener);
+    board.addEventListener('keydown',shortcuts);
+    loadInput.addEventListener('change',load);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      active=false;
+      loadInput.removeEventListener('change',load);
       board.removeEventListener('focus', showCursor);
       board.removeEventListener('blur', hideCursor);
       board.removeEventListener('keydown', editWithKeyboard);
-      restartButton.removeEventListener('click', restart);
+      board.removeEventListener('keydown', shortcuts);
+      for (const [button, listener] of controls) button.removeEventListener('click',listener);
     });
-    this.input.keyboard?.on('keydown-ENTER',(event: KeyboardEvent)=>{
-      if (event.target !== restartButton) this.testRailway();
-    });
-    this.input.keyboard?.on('keydown-R',(event: KeyboardEvent)=>{
-      if (!event.repeat) restart();
-    });
-    this.input.keyboard?.on('keydown-Z', (event: KeyboardEvent) => {
-      const count = shortcutSteps(event);
-      if (count) this.undoTurn(count);
-    });
-    this.input.keyboard?.on('keydown-Y', (event: KeyboardEvent) => {
-      const count = shortcutSteps(event);
-      if (count) this.redoTurn(count);
-    });
+    this.setStatus(restored ? 'Partida restaurada. Teste novamente a rota.' : 'Clique nos trilhos para girar.');
     this.renderScene();
+  }
+
+  private setStatus(message: string): void {
+    this.label.setText(message);
+    document.querySelector('#game-status')!.textContent = message;
   }
 
   private rotateTrack(position: Position): boolean {
@@ -134,8 +172,8 @@ class RailwayScene extends Phaser.Scene {
     updated[i] = next;
     this.history = pushHistory(this.history, updated);
     this.tiles = [...this.history.present];
-    this.moves++;
-    this.label.setText('Trilho girado. Teste quando a rota estiver pronta.');
+    this.moves=Math.min(this.moves+1,1_000_000_000);
+    this.setStatus('Trilho girado. Teste quando a rota estiver pronta.');
     return true;
   }
 
@@ -144,7 +182,7 @@ class RailwayScene extends Phaser.Scene {
     const applied = Math.min(count, this.history.past.length);
     this.history = undoSteps(this.history, count);
     this.tiles = [...this.history.present];
-    this.label.setText(`${applied} jogada(s) desfeita(s). Pressione Y para refazer.`);
+    this.setStatus(`${applied} jogada(s) desfeita(s). Pressione Y para refazer.`);
     this.renderScene();
   }
 
@@ -153,7 +191,7 @@ class RailwayScene extends Phaser.Scene {
     const applied = Math.min(count, this.history.future.length);
     this.history = redoSteps(this.history, count);
     this.tiles = [...this.history.present];
-    this.label.setText(`${applied} jogada(s) refeita(s). Continue ajustando os trilhos.`);
+    this.setStatus(`${applied} jogada(s) refeita(s). Continue ajustando os trilhos.`);
     this.renderScene();
   }
 
@@ -161,12 +199,13 @@ class RailwayScene extends Phaser.Scene {
     if (this.solved || this.trainProgress >= 0) return;
     const result = traceRoute(this.tiles,COLS,ROWS,START,GOAL);
     if (result.length === 0) {
-      this.label.setText('Rota interrompida! Confira as conexões de cada trilho.');
+      this.setStatus('Rota interrompida! Confira as conexões de cada trilho.');
       return;
     }
     this.route = result;
     this.trainProgress = 0;
-    this.label.setText('Trem em movimento. Entrega iniciada!');
+    this.setStatus('Trem em movimento. Entrega iniciada!');
+    this.updateDetails();
   }
 
   private center(p: Position): Position {
@@ -178,7 +217,8 @@ class RailwayScene extends Phaser.Scene {
     this.trainProgress = advanceTrain(this.trainProgress, delta, this.route.length);
     if (this.trainProgress >= this.route.length-1) {
       this.solved = true;
-      this.label.setText('ENTREGA CONCLUÍDA! Use Reiniciar partida ou pressione R.');
+      this.finished.add(this.level);
+      this.setStatus('ENTREGA CONCLUÍDA! Use Reiniciar partida ou pressione R.');
     }
     this.renderScene();
   }
@@ -243,10 +283,14 @@ class RailwayScene extends Phaser.Scene {
   }
 
   private updateDetails():void {
+    const locked = this.solved || this.trainProgress >= 0;
+    for (const [id, disabled] of [['test-route',locked],['undo-game',locked || !canUndo(this.history)],['redo-game',locked || !canRedo(this.history)],['next-level',!this.solved]] as const)
+      document.querySelector<HTMLButtonElement>('#'+id)!.disabled = disabled;
+    document.querySelector('#level-status')!.textContent = `Nível ${this.level+1}/${LEVELS.length}: ${LEVELS[this.level].name} · Concluídos nesta sessão: ${this.finished.size}/${LEVELS.length} · Movimentos: ${this.moves}`;
     this.details.setText([
       'CENTRAL FERROVIÁRIA',
       '',
-      'Rotas:  01',
+      `Nível: ${this.level + 1}/${LEVELS.length}`,
       `Movimentos: ${String(this.moves).padStart(2,'0')}`,
       'Origem: VERDE',
       'Destino: DOURADO',

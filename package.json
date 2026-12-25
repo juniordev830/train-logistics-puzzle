@@ -7,11 +7,20 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node scripts/notices.mjs",
     "build:rules": "tsc -p tsconfig.rules.json",
-    "test": "npm run build:rules && node --test tests/*.test.mjs"
+    "test": "npm run build:rules && node --test tests/*.test.mjs",
+    "test:browser": "npm run build:rules && node scripts/browser.mjs"
   },
-  "dependencies": { "phaser": "^3.90.0" },
-  "devDependencies": { "typescript": "^5.9.3", "vite": "^6.4.5" },
-  "engines": { "node": ">=20.19.0" }
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.5"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
 }
