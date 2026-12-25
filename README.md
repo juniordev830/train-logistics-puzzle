@@ -17,7 +17,7 @@ para rodar e ambas tratam somente de cenários fictícios.
 - Conecte a estação **verde** (esquerda) à estação **dourada** (direita).
 - Clique em **Testar rota** ou pressione Enter para enviar o trem.
 - Se houver conexões quebradas, ajuste os trilhos e tente de novo.
-- Selecione **Reiniciar partida** abaixo do tabuleiro ou pressione **R** para recomeçar. O botão também funciona em telas de toque.
+- Selecione **Reiniciar partida** abaixo do tabuleiro ou pressione **R** para recomeçar. O botão também funciona em telas de toque. Se a partida tem rotações ou movimentos, tanto o botão quanto R pedem confirmação: cancelar preserva o tabuleiro e o histórico; confirmar reinicia o nível sem apagar as conclusões da sessão. Exporte a partida antes de reiniciar se quiser guardá-la.
 
 ### Iniciar
 
@@ -73,7 +73,7 @@ flowchart TD
       subgraph WEB["Jogo no navegador · Phaser"]
           input(["Toque, clique ou teclado"])
           scene("Tabuleiro, trem e painel<br/>src/main.ts")
-          input -->|"gira peças, testa ou reinicia"| scene
+          input -->|"gira peças, testa ou confirma reinício"| scene
       end
       subgraph RULES["Regras do jogo web · TypeScript"]
           route("Conexões e trajeto<br/>src/rules.ts")

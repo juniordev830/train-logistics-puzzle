@@ -143,7 +143,17 @@ class RailwayScene extends Phaser.Scene {
         restart();
       }catch{if(active&&id===attempt)this.setStatus('Cópia inválida. Partida preservada.');}
     };
-    const restart = () => this.scene.restart();
+    const restart = () => {
+      // Discard any asynchronous import still reading the previous scene.
+      ++attempt;
+      this.scene.restart();
+    };
+    const requestRestart = () => {
+      const initial = createBoard(this.level);
+      const edited = this.moves > 0 || this.tiles.some((tile, i) => tile.rotation !== initial[i].rotation);
+      if (edited && !window.confirm('Reiniciar este nível e perder as rotações atuais? Exporte primeiro a partida se quiser guardá-la.')) return;
+      restart();
+    };
     const test = () => this.testRailway();
     const undo = () => this.undoTurn();
     const redo = () => this.redoTurn();
@@ -155,14 +165,14 @@ class RailwayScene extends Phaser.Scene {
     const shortcuts = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
       switch (event.key.toLowerCase()) {
-        case 'r': restart(); break;
+        case 'r': requestRestart(); break;
         case 'z': this.undoTurn(shortcutSteps(event)); break;
         case 'y': this.redoTurn(shortcutSteps(event)); break;
         default: return;
       }
       event.preventDefault();
     };
-    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,restart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save],[rotateButton,rotateSelected],...moveControls];
+    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,requestRestart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save],[rotateButton,rotateSelected],...moveControls];
     for (const [button, listener] of controls) button.addEventListener('click',listener);
     board.addEventListener('keydown',shortcuts);
     loadInput.addEventListener('change',load);
