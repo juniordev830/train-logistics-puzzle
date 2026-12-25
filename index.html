@@ -12,7 +12,18 @@
   <p class="eyebrow">ENGENHARIA FERROVIÁRIA · DESAFIO 01</p>
   <h1>TRAIN <span>LOGISTICS</span> PUZZLE</h1>
   <p class="intro">Gire os trilhos para conectar a estação de origem à estação de destino. Depois teste a rota do trem.</p>
-  <div id="game" tabindex="0" aria-describedby="game-controls" aria-label="Jogo de construção de caminho ferroviário"></div>
+  <div id="game" tabindex="0" aria-describedby="game-controls selected-tile" aria-label="Jogo de construção de caminho ferroviário"></div>
+  <section id="tile-controls" aria-labelledby="tile-heading">
+    <h2 id="tile-heading">Selecionar trilho</h2>
+    <p id="selected-tile" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="buttons">
+      <button class="restart-game" type="button" data-direction="N">↑ Norte</button>
+      <button class="restart-game" type="button" data-direction="W">← Oeste</button>
+      <button class="restart-game" type="button" data-direction="E">Leste →</button>
+      <button class="restart-game" type="button" data-direction="S">↓ Sul</button>
+      <button class="restart-game" type="button" id="rotate-selected">Girar trilho selecionado</button>
+    </div>
+  </section>
   <p id="level-status"></p><p id="game-status" role="status" aria-live="polite"></p>
   <div class="buttons">
   <button id="test-route" class="restart-game" type="button">Testar rota</button>

@@ -13,6 +13,7 @@ para rodar e ambas tratam somente de cenários fictícios.
 ### Como jogar
 - Clique/toque nos segmentos de trilho para girar retas e curvas.
 - Pelo teclado, use **Tab** para focar o tabuleiro, **setas** para mudar a casa destacada e **Espaço** para girar o trilho selecionado. Estações e casas vazias não giram.
+- Use também os botões HTML **Norte**, **Oeste**, **Leste**, **Sul** e **Girar trilho selecionado**. A descrição da casa (linha, coluna, tipo e conexões) acompanha a seleção, a rotação, desfazer/refazer e a restauração. Não é preciso tocar nas pequenas peças do Canvas para jogar.
 - Conecte a estação **verde** (esquerda) à estação **dourada** (direita).
 - Clique em **Testar rota** ou pressione Enter para enviar o trem.
 - Se houver conexões quebradas, ajuste os trilhos e tente de novo.
@@ -49,7 +50,7 @@ O jogo possui três níveis fixos (Desvio norte, Desvio sul e Duplo desvio), tra
 A evolução ainda inclui níveis gerados, obstáculos, planejamento de tempo, novas locomotivas e suporte avançado a acessibilidade. Não há validação de dispositivos físicos, publicação ou garantia comercial.
 
 
-### Desfazer e refazer edições (novo)
+### Desfazer e refazer edições
 
 - **Z** desfaz a última rotação de trilho.
 - **Y** refaz a rotação desfeita.
@@ -77,7 +78,7 @@ flowchart TD
       subgraph RULES["Regras do jogo web · TypeScript"]
           route("Conexões e trajeto<br/>src/rules.ts")
           history("Histórico de rotações<br/>src/history.ts")
-          cursor("Cursor da grade<br/>src/board-cursor.ts")
+          cursor("Cursor e descrição da casa<br/>src/board-cursor.ts")
           levels("Três níveis fixos<br/>src/levels.ts")
           progress("Cópia JSON validada<br/>src/progress.ts")
       end
@@ -88,7 +89,7 @@ flowchart TD
       end
       scene -->|"valida a rota e avança o trem"| route
       scene -->|"desfaz e refaz rotações"| history
-      scene -->|"move a casa destacada"| cursor
+      scene -->|"move e anuncia a casa destacada"| cursor
       scene -->|"seleciona nível"| levels
       scene -->|"exporta e restaura"| progress
   end
@@ -159,8 +160,13 @@ Ao validar uma rota, coordenadas fracionárias, furos no tabuleiro e rotações 
 Os botões HTML **Testar rota**, **Desfazer**, **Refazer**, **Reiniciar partida**
 e **Próximo nível** funcionam por toque e teclado; mensagens são anunciadas
 na região de status. Os atalhos só atuam com o tabuleiro focado.
-A grade ainda é visual (Canvas), não uma experiência integralmente acessível
-para leitores de tela. Não há certificado de acessibilidade.
+A seção **Selecionar trilho** oferece navegação HTML por quatro direções e
+rotação selecionada com alvos de pelo menos 44×44 pixels CSS. Uma região de
+status anuncia a linha/coluna (a partir de 1), tipo e conexões da casa sem
+repetir o anúncio a cada quadro da animação. É possível explorar o tabuleiro,
+girar as peças e concluir um nível somente pelos controles HTML. A animação
+continua visual (Canvas); não houve teste com leitor de tela ou aparelho
+físico, nem certificação de acessibilidade integral.
 
 **Exportar partida** gera JSON local com nível, rotações, movimentos e níveis
 concluídos. Após recarregar, use **Restaurar partida**, escolha a cópia e

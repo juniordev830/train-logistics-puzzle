@@ -6,3 +6,7 @@
 .buttons{display:flex;flex-wrap:wrap;gap:8px}.buttons button{margin-top:0}.buttons :disabled{opacity:.5;cursor:not-allowed}#game-status{min-height:1.5em}#game:focus-visible{outline:3px solid #ffd080;outline-offset:3px}
 footer a{color:#ffd080}
 .save-label{max-width:100%;display:flex;flex-direction:column;gap:4px}.save-label input{max-width:100%;min-height:44px}
+
+#tile-controls{margin:16px 0;padding:12px;border:1px solid #71846b;border-radius:12px;background:#152734}
+#tile-controls h2{font-size:1rem;margin:0 0 8px}#selected-tile{line-height:1.5;min-height:1.5em;margin:0 0 8px;color:#f1f6ec}
+#tile-controls button{min-width:44px}
