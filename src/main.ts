@@ -4,7 +4,7 @@ import { createHistory, pushHistory, undoSteps, redoSteps, canUndo, canRedo, sho
 
 import { COLS, ROWS, LEVELS, createBoard } from './levels.js';
 import { parseSave, restoreBoard, type Save } from './progress.js';
-import { moveCursor } from './board-cursor.js';
+import { describeCell, moveCursor } from './board-cursor.js';
 
 const DIRECTION_BY_KEY = new Map<string, Direction>([
   ['ArrowUp', 'N'], ['ArrowRight', 'E'], ['ArrowDown', 'S'], ['ArrowLeft', 'W'],
@@ -45,7 +45,8 @@ class RailwayScene extends Phaser.Scene {
     this.solved = false;
     this.cursor = { x: 1, y: 2 };
     const board = document.getElementById('game')!;
-    this.cursorVisible = document.activeElement === board;
+    const cellControls = document.querySelector<HTMLElement>('#tile-controls')!;
+    this.cursorVisible = document.activeElement === board || cellControls.contains(document.activeElement);
     const restored = this.pendingRestore;
     this.pendingRestore = undefined;
     if (restored) { this.level=restored.level; this.finished=new Set(restored.finished); this.moves=restored.moves; }
@@ -84,16 +85,35 @@ class RailwayScene extends Phaser.Scene {
       if (event.key === 'Enter' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); this.testRailway(); return; }
       if ((!direction && !rotateSelected) || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      if (this.solved || this.trainProgress >= 0) return;
       if (direction) {
         this.cursor = moveCursor(this.cursor, direction, COLS, ROWS);
-      } else if (!event.repeat) {
+      } else if (!event.repeat && !this.solved && this.trainProgress < 0) {
         if (!this.rotateTrack(this.cursor)) {
           this.setStatus('Esta casa não pode girar. Use as setas para escolher um trilho.');
         }
       }
       this.renderScene();
     };
+    const rotateButton = document.querySelector<HTMLButtonElement>('#rotate-selected')!;
+    const directionControls = Array.from(cellControls.querySelectorAll<HTMLButtonElement>('[data-direction]'));
+    const moveControls: Array<[HTMLButtonElement, () => void]> = directionControls.map(button => [
+      button, () => {
+        this.cursor = moveCursor(this.cursor, button.dataset.direction as Direction, COLS, ROWS);
+        this.cursorVisible = true;
+        this.renderScene();
+      },
+    ]);
+    const rotateSelected = () => {
+      if (this.solved || this.trainProgress >= 0) return;
+      this.cursorVisible = true;
+      this.rotateTrack(this.cursor);
+      this.renderScene();
+    };
+    cellControls.addEventListener('focusin', showCursor);
+    const leaveControls = (event: FocusEvent) => {
+      if (!(event.relatedTarget instanceof Node) || !cellControls.contains(event.relatedTarget)) hideCursor();
+    };
+    cellControls.addEventListener('focusout', leaveControls);
     board.addEventListener('focus', showCursor);
     board.addEventListener('blur', hideCursor);
     board.addEventListener('keydown', editWithKeyboard);
@@ -142,12 +162,14 @@ class RailwayScene extends Phaser.Scene {
       }
       event.preventDefault();
     };
-    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,restart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save]];
+    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,restart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save],[rotateButton,rotateSelected],...moveControls];
     for (const [button, listener] of controls) button.addEventListener('click',listener);
     board.addEventListener('keydown',shortcuts);
     loadInput.addEventListener('change',load);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       active=false;
+      cellControls.removeEventListener('focusin', showCursor);
+      cellControls.removeEventListener('focusout', leaveControls);
       loadInput.removeEventListener('change',load);
       board.removeEventListener('focus', showCursor);
       board.removeEventListener('blur', hideCursor);
@@ -260,7 +282,7 @@ class RailwayScene extends Phaser.Scene {
         g.strokeCircle(cx,cy,23);
       }
     }
-    if (this.cursorVisible && !this.solved && this.trainProgress < 0) {
+    if (this.cursorVisible) {
       const { x, y } = this.center(this.cursor);
       g.lineStyle(4, 0xffffff);
       g.strokeRoundedRect(x - CELL / 2 + 5, y - CELL / 2 + 5, CELL - 10, CELL - 10, 8);
@@ -286,6 +308,13 @@ class RailwayScene extends Phaser.Scene {
     const locked = this.solved || this.trainProgress >= 0;
     for (const [id, disabled] of [['test-route',locked],['undo-game',locked || !canUndo(this.history)],['redo-game',locked || !canRedo(this.history)],['next-level',!this.solved]] as const)
       document.querySelector<HTMLButtonElement>('#'+id)!.disabled = disabled;
+    const tile = this.tiles[this.cursor.y * COLS + this.cursor.x];
+    const selectedText = document.querySelector('#selected-tile')!;
+    const description = describeCell(this.cursor, tile);
+    // Do not repeat ARIA announcements on animation frames.
+    if (selectedText.textContent !== description) selectedText.textContent = description;
+    document.querySelector<HTMLButtonElement>('#rotate-selected')!.disabled =
+      locked || (tile.kind !== 'straight' && tile.kind !== 'corner');
     document.querySelector('#level-status')!.textContent = `Nível ${this.level+1}/${LEVELS.length}: ${LEVELS[this.level].name} · Concluídos nesta sessão: ${this.finished.size}/${LEVELS.length} · Movimentos: ${this.moves}`;
     this.details.setText([
       'CENTRAL FERROVIÁRIA',

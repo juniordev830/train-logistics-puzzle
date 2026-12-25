@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Puzzle ferroviário, trajetória e histórico de ações. RailwayScene usa as regras de portas e traçado. history.ts separa desfazer e refazer da renderização, e core.py oferece uma simulação do puzzle.
+Puzzle ferroviário, trajetória e histórico de ações. RailwayScene usa as regras de portas e traçado. history.ts separa desfazer e refazer da renderização, e core.py oferece uma simulação do puzzle. A descrição textual da casa selecionada usa as mesmas portas das regras puras; botões HTML de direção e rotação compartilham o estado da cena com teclado e Canvas.
 
 **Tecnologias identificadas** · TypeScript, Python, Vite, Node.js, Phaser.
 
@@ -15,6 +15,7 @@ Puzzle ferroviário, trajetória e histórico de ações. RailwayScene usa as re
 | [core.py](../core.py) | Implementação | `Result`, `Puzzle`, `Puzzle._inside`, `Puzzle.reset`, `Puzzle.put`, `Puzzle.run` |
 | [src/history.ts](../src/history.ts) | Implementação | `requireLimit`, `createHistory`, `pushHistory`, `undoHistory`, `redoHistory`, `canUndo`, `canRedo`, `undoSteps`, `redoSteps` |
 | [src/main.ts](../src/main.ts) | Ponto de leitura para entrada ou composição | `RailwayScene`, `undoTurn`, `redoTurn`, `testRailway`, `center`, `renderScene`, `updateDetails` |
+| [src/board-cursor.ts](../src/board-cursor.ts) | Navegação e descrição da casa selecionada | `moveCursor`, `describeCell` |
 | [src/rules.ts](../src/rules.ts) | Implementação | `ports`, `rotate`, `inside`, `index`, `traceRoute` |
 | [index.html](../index.html) | Marcação ou estilos da interface | — |
 | [src/style.css](../src/style.css) | Marcação ou estilos da interface | — |

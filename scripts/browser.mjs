@@ -22,6 +22,23 @@ try {
   await page.goto(origin);
   const start=performance.now();
   await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor({timeout:10000});
+  // The board must expose selected tile and connections without reading Canvas.
+  const selected=page.locator('#selected-tile');
+  assert.equal(await selected.count(),1,'selected tile must be exposed outside Canvas');
+  assert.match(await selected.textContent(), /Linha 3, coluna 2.*reta.*norte.*sul/i);
+  await page.locator('#game').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.match(await selected.textContent(), /Linha 3, coluna 1.*origem.*leste/i);
+  assert(await page.getByRole('button',{name:'Girar trilho selecionado'}).isDisabled());
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  assert.match(await selected.textContent(), /Linha 3, coluna 2.*reta.*leste.*oeste/i);
+  await page.getByRole('button',{name:'Desfazer'}).click();
+  assert.match(await selected.textContent(), /norte.*sul/i);
+  await page.getByRole('button',{name:'Refazer'}).click();
+  assert.match(await selected.textContent(), /leste.*oeste/i);
+  await page.getByRole('button',{name:'Reiniciar partida'}).click();
+  await page.locator('#level-status').filter({hasText:'Movimentos: 0'}).waitFor();
   const test=page.getByRole('button',{name:'Testar rota'});
   await test.click();
   await page.getByRole('status').filter({hasText:'Rota interrompida'}).waitFor();
@@ -64,9 +81,43 @@ try {
   page.on('dialog',d=>d.accept());
   await input.setInputFiles({name:'save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
   await page.locator('#level-status').filter({hasText:'Nível 2/3'}).filter({hasText:'Movimentos: 7'}).waitFor();
+  // Touch emulation at small width: solve a complete level without tapping
+  // any Canvas tile, using the same controls exposed to assistive technology.
+  const mobile=await browser.newContext({viewport:{width:320,height:720}, isMobile:true, hasTouch:true});
+  await mobile.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const touch=await mobile.newPage();
+  touch.on('pageerror',e=>errors.push(e.message));
+  await touch.goto(origin);
+  await touch.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor();
+  const touchControls=touch.locator('#tile-controls button');
+  for(const bounds of await touchControls.evaluateAll(buttons=>buttons.map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))))
+    assert(bounds.width>=44 && bounds.height>=44, 'small mobile control target');
+  const touchSelected=touch.locator('#selected-tile');
+  const rotateSelected=touch.getByRole('button',{name:'Girar trilho selecionado'});
+  await touch.getByRole('button',{name:/Oeste/}).tap();
+  assert.match(await touchSelected.textContent(), /Linha 3, coluna 1.*origem.*leste/i);
+  assert(await rotateSelected.isDisabled());
+  await touch.getByRole('button',{name:/Leste/}).tap();
+  const path=LEVELS[0].path;
+  const tiles=createBoard(0);
+  const buttons={N:/Norte/,E:/Leste/,S:/Sul/,W:/Oeste/};
+  for(let i=1;i<path.length-1;i++){
+    const p=path[i], n=p[1]*7+p[0];
+    if(i>1) await touch.getByRole('button',{name:buttons[dir(path[i-1],p)]}).tap();
+    assert.match(await touchSelected.textContent(),new RegExp('Linha '+(p[1]+1)+', coluna '+(p[0]+1)));
+    const required=[dir(p,path[i-1]),dir(p,path[i+1])];
+    for(let turns=0;turns<4&&!required.every(d=>ports(tiles[n]).includes(d));turns++){
+      await rotateSelected.tap();tiles[n]=rotate(tiles[n]);
+    }
+  }
+  await touch.getByRole('button',{name:'Testar rota'}).tap();
+  assert(await rotateSelected.isDisabled());
+  await touch.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
+  assert(await touch.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await mobile.close();
   await page.reload();
   const times=[];
   for(let i=0;i<5;i++){const t=performance.now();await page.reload();await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor();times.push(performance.now()-t);}
   assert.deepEqual(errors,[]);
-  console.log('Chromium E2E three solved levels, native controls, reload, four viewports; median 5 reloads',times.sort((a,b)=>a-b)[2].toFixed(2),'ms');
+  console.log('Chromium E2E three solved levels, native controls, accessible tile text, keyboard, 320px touch-only solution, reload, four viewports; median 5 reloads',times.sort((a,b)=>a-b)[2].toFixed(2),'ms');
 }finally{await browser?.close();web.kill();}
