@@ -92,9 +92,17 @@ try {
       assert.equal(await page.locator('#level-status').textContent(),before);
     }
     await test.click();
+    if(index===1)await page.getByRole('button',{name:'Exportar partida'}).focus();
     await page.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
     await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: '+(index+1)+'/3'}).waitFor();
     assert(await test.isDisabled());
+    const next=page.getByRole('button',{name:'Próximo nível'});
+    if(index===1){
+      assert(await page.getByRole('button',{name:'Exportar partida'}).evaluate(el=>document.activeElement===el),'completion must preserve unrelated focus');
+    }else{
+      assert(await next.evaluate(el=>document.activeElement===el),'completion must focus next level after testing');
+    }
+    assert.match(await page.locator('#game-status').textContent(),/Próximo nível/);
     assert(await page.getByRole('button',{name:'Cancelar teste'}).isDisabled());
     if(index<2)await page.getByRole('button',{name:'Próximo nível'}).click();
   }
@@ -145,6 +153,7 @@ try {
   await touch.getByRole('button',{name:'Testar rota'}).tap();
   assert(await rotateSelected.isDisabled());
   await touch.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
+  assert(await touch.getByRole('button',{name:'Próximo nível'}).evaluate(el=>document.activeElement===el),'touch completion focuses next level');
   assert(await touch.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await mobile.close();
   await page.reload();

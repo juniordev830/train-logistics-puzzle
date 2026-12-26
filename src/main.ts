@@ -258,12 +258,18 @@ class RailwayScene extends Phaser.Scene {
   update(_time:number,delta:number):void {
     if (this.trainProgress < 0 || this.solved) return;
     this.trainProgress = advanceTrain(this.trainProgress, delta, this.route.length);
-    if (this.trainProgress >= this.route.length-1) {
+    const complete = this.trainProgress >= this.route.length-1;
+    const focus = document.activeElement;
+    if (complete) {
       this.solved = true;
       this.finished.add(this.level);
-      this.setStatus('ENTREGA CONCLUÍDA! Use Reiniciar partida ou pressione R.');
+      this.setStatus('ENTREGA CONCLUÍDA! Use Próximo nível ou Reiniciar partida.');
     }
     this.renderScene();
+    // Only restore focus from the game/temporary action, not an unrelated control.
+    if (complete && (focus === document.body || focus?.id === 'game' || focus?.id === 'test-route' || focus?.id === 'cancel-route')) {
+      document.getElementById('next-level')!.focus();
+    }
   }
 
   private renderScene():void {
