@@ -43,7 +43,7 @@ O Vite usa a distribuição Arcade da mesma versão de Phaser fixada no lockfile
 
 ### Escopo e limites
 
-O jogo possui três níveis fixos (Desvio norte, Desvio sul e Duplo desvio), trajetórias determinísticas, desenho geométrico e trem animado. Após a entrega, use **Próximo nível**. A contagem de conclusões fica na sessão. Não há sistema de pontuação online, locomotivas 3D ou logística real.
+O jogo possui três níveis fixos (Desvio norte, Desvio sul e Duplo desvio), trajetórias determinísticas, desenho geométrico e trem animado. Após a entrega, use **Próximo nível**. Se o foco permanecia no tabuleiro, no teste ou no botão de cancelamento, ele passa ao próximo nível, trazendo o controle para a tela. O jogo não rouba o foco de outros controles. A contagem de conclusões fica na sessão. Não há sistema de pontuação online, locomotivas 3D ou logística real.
 
 ### Evolução
 
@@ -73,7 +73,7 @@ flowchart TD
       subgraph WEB["Jogo no navegador · Phaser"]
           input(["Toque, clique ou teclado"])
           scene("Tabuleiro, trem e painel<br/>src/main.ts")
-          input -->|"gira peças, testa ou confirma reinício"| scene
+          input -->|"gira peças, testa, confirma reinício ou conduz ao próximo nível"| scene
       end
       subgraph RULES["Regras do jogo web · TypeScript"]
           route("Conexões e trajeto<br/>src/rules.ts")
