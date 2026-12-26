@@ -74,10 +74,28 @@ try {
       const required=[dir(p,level.path[i-1]),dir(p,level.path[i+1])];
       for(let turn=0;turn<4&&!required.every(d=>ports(board[n]).includes(d));turn++){await click(p);board[n]=rotate(board[n]);}
     }
+    if(index===0){
+      const before=await page.locator('#level-status').textContent();
+      const cancel=page.getByRole('button',{name:'Cancelar teste'});
+      assert(await cancel.isDisabled());
+      await test.click();
+      await cancel.click({timeout:3000});
+      await page.getByRole('status').filter({hasText:'Teste cancelado'}).waitFor();
+      assert.equal(await page.locator('#level-status').textContent(),before);
+      assert(await cancel.isDisabled());
+      assert(await test.isEnabled());
+      assert(await page.getByRole('button',{name:'Desfazer'}).isEnabled());
+      await test.click();
+      await page.locator('#game').focus();
+      await page.keyboard.press('Escape');
+      await page.getByRole('status').filter({hasText:'Teste cancelado'}).waitFor();
+      assert.equal(await page.locator('#level-status').textContent(),before);
+    }
     await test.click();
     await page.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
     await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: '+(index+1)+'/3'}).waitFor();
     assert(await test.isDisabled());
+    assert(await page.getByRole('button',{name:'Cancelar teste'}).isDisabled());
     if(index<2)await page.getByRole('button',{name:'Próximo nível'}).click();
   }
   for(const width of [320,390,768,1440]){

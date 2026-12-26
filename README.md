@@ -15,7 +15,7 @@ para rodar e ambas tratam somente de cenários fictícios.
 - Pelo teclado, use **Tab** para focar o tabuleiro, **setas** para mudar a casa destacada e **Espaço** para girar o trilho selecionado. Estações e casas vazias não giram.
 - Use também os botões HTML **Norte**, **Oeste**, **Leste**, **Sul** e **Girar trilho selecionado**. A descrição da casa (linha, coluna, tipo e conexões) acompanha a seleção, a rotação, desfazer/refazer e a restauração. Não é preciso tocar nas pequenas peças do Canvas para jogar.
 - Conecte a estação **verde** (esquerda) à estação **dourada** (direita).
-- Clique em **Testar rota** ou pressione Enter para enviar o trem.
+- Clique em **Testar rota** ou pressione Enter para enviar o trem. Enquanto o teste estiver em andamento, **Cancelar teste** ou Esc (com foco no tabuleiro) interrompe a animação e volta à edição sem alterar rotações, movimentos, histórico ou entregas anteriores.
 - Se houver conexões quebradas, ajuste os trilhos e tente de novo.
 - Selecione **Reiniciar partida** abaixo do tabuleiro ou pressione **R** para recomeçar. O botão também funciona em telas de toque. Se a partida tem rotações ou movimentos, tanto o botão quanto R pedem confirmação: cancelar preserva o tabuleiro e o histórico; confirmar reinicia o nível sem apagar as conclusões da sessão. Exporte a partida antes de reiniciar se quiser guardá-la.
 
@@ -56,7 +56,7 @@ A evolução ainda inclui níveis gerados, obstáculos, planejamento de tempo, n
 - **Y** refaz a rotação desfeita.
 - Se você desfizer e girar outro trilho, o histórico de refazer é descartado para evitar estados incompatíveis.
 - As 100 últimas rotações ficam disponíveis para desfazer, sem armazenar histórico indefinidamente.
-- Enquanto o trem estiver em movimento ou após a entrega, os comandos não alteram o tabuleiro. Reinicie com **R** para uma nova tentativa.
+- Enquanto o trem estiver em movimento ou após a entrega, os comandos não alteram o tabuleiro. Cancele o teste em andamento para retornar à edição; após a entrega, use **Próximo nível** ou reinicie com **R**.
 
 O histórico imutável fica em `src/history.ts`, com testes unitários em `tests/history.test.mjs`. O contador de movimentos continua representando o total de rotações feitas na partida, inclusive aquelas posteriormente desfeitas.
 
@@ -87,7 +87,7 @@ flowchart TD
           tests("Testes de rotas<br/>tests/test_core.py")
           tests -->|"verificam o núcleo"| engine
       end
-      scene -->|"valida a rota e avança o trem"| route
+      scene -->|"valida, avança ou cancela o teste"| route
       scene -->|"desfaz e refaz rotações"| history
       scene -->|"move e anuncia a casa destacada"| cursor
       scene -->|"seleciona nível"| levels
@@ -157,7 +157,7 @@ Ao validar uma rota, coordenadas fracionárias, furos no tabuleiro e rotações 
 
 ## Partida local e recuperação
 
-Os botões HTML **Testar rota**, **Desfazer**, **Refazer**, **Reiniciar partida**
+Os botões HTML **Testar rota**, **Cancelar teste**, **Desfazer**, **Refazer**, **Reiniciar partida**
 e **Próximo nível** funcionam por toque e teclado; mensagens são anunciadas
 na região de status. Os atalhos só atuam com o tabuleiro focado.
 A seção **Selecionar trilho** oferece navegação HTML por quatro direções e

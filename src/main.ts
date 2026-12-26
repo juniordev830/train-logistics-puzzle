@@ -119,6 +119,7 @@ class RailwayScene extends Phaser.Scene {
     board.addEventListener('keydown', editWithKeyboard);
     const restartButton = document.querySelector<HTMLButtonElement>('#restart-game')!;
     const testButton = document.querySelector<HTMLButtonElement>('#test-route')!;
+    const cancelButton = document.querySelector<HTMLButtonElement>('#cancel-route')!;
     const undoButton = document.querySelector<HTMLButtonElement>('#undo-game')!;
     const redoButton = document.querySelector<HTMLButtonElement>('#redo-game')!;
     const nextButton = document.querySelector<HTMLButtonElement>('#next-level')!;
@@ -165,6 +166,7 @@ class RailwayScene extends Phaser.Scene {
     const shortcuts = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
       switch (event.key.toLowerCase()) {
+        case 'escape': this.cancelRailway(); break;
         case 'r': requestRestart(); break;
         case 'z': this.undoTurn(shortcutSteps(event)); break;
         case 'y': this.redoTurn(shortcutSteps(event)); break;
@@ -172,7 +174,7 @@ class RailwayScene extends Phaser.Scene {
       }
       event.preventDefault();
     };
-    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,requestRestart],[testButton,test],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save],[rotateButton,rotateSelected],...moveControls];
+    const controls: Array<[HTMLButtonElement, () => void]> = [[restartButton,requestRestart],[testButton,test],[cancelButton,()=>this.cancelRailway()],[undoButton,undo],[redoButton,redo],[nextButton,next],[saveButton,save],[rotateButton,rotateSelected],...moveControls];
     for (const [button, listener] of controls) button.addEventListener('click',listener);
     board.addEventListener('keydown',shortcuts);
     loadInput.addEventListener('change',load);
@@ -238,6 +240,15 @@ class RailwayScene extends Phaser.Scene {
     this.trainProgress = 0;
     this.setStatus('Trem em movimento. Entrega iniciada!');
     this.updateDetails();
+  }
+
+  private cancelRailway(): void {
+    if (this.solved || this.trainProgress < 0) return;
+    this.trainProgress = -1;
+    this.route = [];
+    this.setStatus('Teste cancelado. Trilhos e histórico preservados.');
+    this.renderScene();
+    document.getElementById('test-route')!.focus({preventScroll:true});
   }
 
   private center(p: Position): Position {
@@ -316,7 +327,7 @@ class RailwayScene extends Phaser.Scene {
 
   private updateDetails():void {
     const locked = this.solved || this.trainProgress >= 0;
-    for (const [id, disabled] of [['test-route',locked],['undo-game',locked || !canUndo(this.history)],['redo-game',locked || !canRedo(this.history)],['next-level',!this.solved]] as const)
+    for (const [id, disabled] of [['test-route',locked],['cancel-route',this.solved || this.trainProgress < 0],['undo-game',locked || !canUndo(this.history)],['redo-game',locked || !canRedo(this.history)],['next-level',!this.solved]] as const)
       document.querySelector<HTMLButtonElement>('#'+id)!.disabled = disabled;
     const tile = this.tiles[this.cursor.y * COLS + this.cursor.x];
     const selectedText = document.querySelector('#selected-tile')!;
