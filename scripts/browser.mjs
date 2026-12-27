@@ -21,7 +21,7 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin);
   const start=performance.now();
-  await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor({timeout:10000});
+  await page.locator('#level-status').filter({hasText:'Nível 1/4'}).waitFor({timeout:10000});
   // The board must expose selected tile and connections without reading Canvas.
   const selected=page.locator('#selected-tile');
   assert.equal(await selected.count(),1,'selected tile must be exposed outside Canvas');
@@ -58,7 +58,7 @@ try {
   const canvas=page.locator('canvas');
   const dir=([x,y],[a,b])=>a>x?'E':a<x?'W':b>y?'S':'N';
   for(const [index,level] of LEVELS.entries()){
-    await page.locator('#level-status').filter({hasText:'Nível '+(index+1)+'/3'}).waitFor();
+    await page.locator('#level-status').filter({hasText:'Nível '+(index+1)+'/4'}).waitFor();
     // Native buttons expose actions that formerly required canvas or keyboard.
     const box=await canvas.boundingBox();
     const click=async ([x,y])=>canvas.click({position:{x:(54+x*88+44)*box.width/1040,y:(142+y*88+44)*box.height/690}});
@@ -94,7 +94,7 @@ try {
     await test.click();
     if(index===1)await page.getByRole('button',{name:'Exportar partida'}).focus();
     await page.getByRole('status').filter({hasText:'ENTREGA CONCLUÍDA'}).waitFor({timeout:20000});
-    await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: '+(index+1)+'/3'}).waitFor();
+    await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: '+(index+1)+'/4'}).waitFor();
     assert(await test.isDisabled());
     const next=page.getByRole('button',{name:'Próximo nível'});
     if(index===1){
@@ -104,14 +104,17 @@ try {
     }
     assert.match(await page.locator('#game-status').textContent(),/Próximo nível/);
     assert(await page.getByRole('button',{name:'Cancelar teste'}).isDisabled());
-    if(index<2)await page.getByRole('button',{name:'Próximo nível'}).click();
+    if(index<LEVELS.length-1)await page.getByRole('button',{name:'Próximo nível'}).click();
   }
+  // Completing the fourth board cycles back without losing the completion set.
+  await page.getByRole('button',{name:'Próximo nível'}).click();
+  await page.locator('#level-status').filter({hasText:'Nível 1/4'}).filter({hasText:'Concluídos nesta sessão: 4/4'}).waitFor();
   for(const width of [320,390,768,1440]){
     await page.setViewportSize({width,height:900});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
   }
   await page.reload();
-  await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: 0/3'}).waitFor();
+  await page.locator('#level-status').filter({hasText:'Concluídos nesta sessão: 0/4'}).waitFor();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Exportar partida'}).click()]);
   const saved=JSON.parse(await readFile(await download.path(),'utf8'));assert.equal(saved.level,0);
   const input=page.getByLabel('Restaurar partida');
@@ -120,7 +123,10 @@ try {
   const restore={...saved,level:1,rotations:createBoard(1).map(t=>t.rotation),finished:[0],moves:7};
   page.on('dialog',d=>d.accept());
   await input.setInputFiles({name:'save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
-  await page.locator('#level-status').filter({hasText:'Nível 2/3'}).filter({hasText:'Movimentos: 7'}).waitFor();
+  await page.locator('#level-status').filter({hasText:'Nível 2/4'}).filter({hasText:'Movimentos: 7'}).waitFor();
+  const restoreFourth={...saved,level:3,rotations:createBoard(3).map(t=>t.rotation),finished:[0,1,2],moves:0};
+  await input.setInputFiles({name:'fourth.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restoreFourth))});
+  await page.locator('#level-status').filter({hasText:'Nível 4/4: Serpentina'}).filter({hasText:'Concluídos nesta sessão: 3/4'}).waitFor();
   // Touch emulation at small width: solve a complete level without tapping
   // any Canvas tile, using the same controls exposed to assistive technology.
   const mobile=await browser.newContext({viewport:{width:320,height:720}, isMobile:true, hasTouch:true});
@@ -128,7 +134,7 @@ try {
   const touch=await mobile.newPage();
   touch.on('pageerror',e=>errors.push(e.message));
   await touch.goto(origin);
-  await touch.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor();
+  await touch.locator('#level-status').filter({hasText:'Nível 1/4'}).waitFor();
   const touchControls=touch.locator('#tile-controls button');
   for(const bounds of await touchControls.evaluateAll(buttons=>buttons.map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))))
     assert(bounds.width>=44 && bounds.height>=44, 'small mobile control target');
@@ -158,7 +164,7 @@ try {
   await mobile.close();
   await page.reload();
   const times=[];
-  for(let i=0;i<5;i++){const t=performance.now();await page.reload();await page.locator('#level-status').filter({hasText:'Nível 1/3'}).waitFor();times.push(performance.now()-t);}
+  for(let i=0;i<5;i++){const t=performance.now();await page.reload();await page.locator('#level-status').filter({hasText:'Nível 1/4'}).waitFor();times.push(performance.now()-t);}
   assert.deepEqual(errors,[]);
-  console.log('Chromium E2E three solved levels, native controls, accessible tile text, keyboard, 320px touch-only solution, reload, four viewports; median 5 reloads',times.sort((a,b)=>a-b)[2].toFixed(2),'ms');
+  console.log('Chromium E2E four solved levels, native controls, accessible tile text, keyboard, 320px touch-only solution, reload, four viewports; median 5 reloads',times.sort((a,b)=>a-b)[2].toFixed(2),'ms');
 }finally{await browser?.close();web.kill();}

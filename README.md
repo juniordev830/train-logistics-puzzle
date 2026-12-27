@@ -8,7 +8,7 @@ para rodar e ambas tratam somente de cenários fictícios.
 
 ## Jogo de navegador em Phaser
 
-**Status:** jogo 2D local com três níveis fixos em Phaser 3 e TypeScript; versão 0.1.0 em validação comercial.
+**Status:** jogo 2D local com quatro níveis fixos em Phaser 3 e TypeScript; versão 0.1.0 em validação comercial.
 
 ### Como jogar
 - Clique/toque nos segmentos de trilho para girar retas e curvas.
@@ -43,7 +43,7 @@ O Vite usa a distribuição Arcade da mesma versão de Phaser fixada no lockfile
 
 ### Escopo e limites
 
-O jogo possui três níveis fixos (Desvio norte, Desvio sul e Duplo desvio), trajetórias determinísticas, desenho geométrico e trem animado. Após a entrega, use **Próximo nível**. Se o foco permanecia no tabuleiro, no teste ou no botão de cancelamento, ele passa ao próximo nível, trazendo o controle para a tela. O jogo não rouba o foco de outros controles. A contagem de conclusões fica na sessão. Não há sistema de pontuação online, locomotivas 3D ou logística real.
+O jogo possui quatro níveis fixos (Desvio norte, Desvio sul, Duplo desvio e Serpentina), trajetórias determinísticas, desenho geométrico e trem animado. A quarta fase, Serpentina, percorre 15 casas e todas as cinco linhas do tabuleiro, exigindo novas combinações de retas e curvas. Após a entrega, use **Próximo nível**; ao concluir a quarta fase, o jogo retorna à primeira mantendo as conclusões da sessão. Cópias JSON v1 dos três níveis anteriores continuam válidas. Se o foco permanecia no tabuleiro, no teste ou no botão de cancelamento, ele passa ao próximo nível, trazendo o controle para a tela. O jogo não rouba o foco de outros controles. A contagem de conclusões fica na sessão. Não há sistema de pontuação online, locomotivas 3D ou logística real.
 
 ### Evolução
 
@@ -79,7 +79,7 @@ flowchart TD
           route("Conexões e trajeto<br/>src/rules.ts")
           history("Histórico de rotações<br/>src/history.ts")
           cursor("Cursor e descrição da casa<br/>src/board-cursor.ts")
-          levels("Três níveis fixos<br/>src/levels.ts")
+          levels("Quatro níveis fixos<br/>src/levels.ts")
           progress("Cópia JSON validada<br/>src/progress.ts")
       end
       subgraph PY["Simulação independente · Python"]
@@ -194,7 +194,7 @@ Execute o build local com `npx vite preview --host 127.0.0.1`.
 O ZIP de fonte tem manifesto explícito, rejeita links simbólicos e não
 sobrescreve saídas. Reproduza extraindo em diretório novo e repetindo comandos.
 Exporte uma partida antes de trocar de versão; para reversão, reconstrua o
-commit aprovado anterior. Versões anteriores não importam este formato.
+commit aprovado anterior. A versão anterior com três fases não aceita arquivos que indiquem a quarta fase no nível atual ou nas conclusões.
 
 Código e ilustrações geométricas locais: MIT do projeto; sem áudio, imagens
 ou fontes de terceiros vendidas separadamente. O build incorpora Phaser
@@ -205,8 +205,8 @@ redistribuídas como binário. A CI valida testes, navegador real, auditoria,
 ZIP duplicado e instalação isolada; não publica o jogo.
 
 Medição local (Node 24.24.0, Chromium headless, Linux): mediana de cinco
-recargas até status do nível visível de 174,34 ms; instalação extraída,
-141,30 ms. O bundle JS mediu 1.376,99 kB (310,46 kB gzip); Vite emite aviso
+recargas até status do nível visível de 141,85 ms; instalação extraída,
+157,96 ms. O bundle JS mediu 1.379,17 kB (311,17 kB gzip); Vite emite aviso
 de tamanho de chunk. Não é medição de celular físico nem garantia de
-latência. Os testes verificam os três níveis e larguras 320/390/768/1440 px
+latência. Os testes verificam os quatro níveis e larguras 320/390/768/1440 px
 sem transbordamento horizontal.
